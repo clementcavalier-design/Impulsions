@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Impulsions</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0e0e0f;
+    --surface: #1a1a1c;
+    --surface2: #242426;
+    --border: #2e2e32;
+    --text: #f0f0f0;
+    --text-muted: #6b6b70;
+    --accent: #e8c547;
+    --accent-dim: rgba(232, 197, 71, 0.12);
+    --red: #e85447;
+    --green: #47c47b;
+    --blue: #5ba4e8;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  /* SCREENS */
+  .screen { display: none; width: 100%; max-width: 420px; min-height: 100vh; flex-direction: column; padding: 24px 20px 40px; }
+  .screen.active { display: flex; }
+
+  /* HEADER */
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; }
+  .header-title { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.12em; color: var(--text-muted); text-transform: uppercase; }
+  .back-btn { background: none; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer; padding: 4px; }
+
+  /* HOME */
+  .home-logo { font-family: 'DM Mono', monospace; font-size: 28px; font-weight: 500; color: var(--accent); margin-bottom: 4px; letter-spacing: -0.02em; }
+  .home-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 48px; }
+  .home-time { font-family: 'DM Mono', monospace; font-size: 48px; font-weight: 400; color: var(--text); line-height: 1; margin-bottom: 4px; }
+  .home-date { font-size: 13px; color: var(--text-muted); margin-bottom: 48px; }
+
+  .main-btn {
+    width: 100%;
+    padding: 20px;
+    border-radius: var(--radius);
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+    transition: transform 0.15s, opacity 0.15s;
+  }
+  .main-btn:active { transform: scale(0.97); opacity: 0.85; }
+  .main-btn-saisie { background: var(--accent); color: #0e0e0f; }
+  .main-btn-bilan { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .main-btn-icon { font-size: 22px; }
+  .main-btn-content { text-align: left; }
+  .main-btn-label { font-weight: 600; display: block; }
+  .main-btn-desc { font-size: 12px; opacity: 0.6; margin-top: 2px; display: block; font-weight: 400; }
+
+  .stats-row { display: flex; gap: 10px; margin-top: 24px; }
+  .stat-card { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 12px; }
+  .stat-num { font-family: 'DM Mono', monospace; font-size: 24px; color: var(--accent); font-weight: 500; }
+  .stat-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  /* FORM */
+  .form-progress { display: flex; gap: 6px; margin-bottom: 32px; }
+  .progress-dot { height: 3px; flex: 1; background: var(--border); border-radius: 2px; transition: background 0.3s; }
+  .progress-dot.active { background: var(--accent); }
+  .progress-dot.done { background: var(--accent); opacity: 0.4; }
+
+  .step { display: none; flex-direction: column; flex: 1; }
+  .step.active { display: flex; }
+
+  .step-question { font-size: 20px; font-weight: 600; line-height: 1.3; margin-bottom: 8px; color: var(--text); }
+  .step-hint { font-size: 13px; color: var(--text-muted); margin-bottom: 28px; }
+
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+  .options-grid.single-col { grid-template-columns: 1fr; }
+
+  .option-btn {
+    padding: 16px 14px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .option-btn:active { transform: scale(0.97); }
+  .option-btn.selected { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  .option-icon { font-size: 18px; }
+
+  .next-btn {
+    margin-top: auto;
+    width: 100%;
+    padding: 18px;
+    background: var(--accent);
+    color: #0e0e0f;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.15s;
+  }
+  .next-btn:active { transform: scale(0.97); }
+  .next-btn:disabled { opacity: 0.3; cursor: default; }
+
+  .note-textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    padding: 16px;
+    resize: none;
+    height: 120px;
+    outline: none;
+    margin-bottom: 16px;
+    transition: border-color 0.2s;
+  }
+  .note-textarea:focus { border-color: var(--accent); }
+  .note-textarea::placeholder { color: var(--text-muted); }
+
+  /* SUCCESS */
+  .success-icon { font-size: 64px; margin-bottom: 16px; }
+  .success-title { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+  .success-sub { font-size: 14px; color: var(--text-muted); margin-bottom: 40px; line-height: 1.5; }
+  .success-recap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 32px; width: 100%; }
+  .recap-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .recap-row:last-child { border-bottom: none; }
+  .recap-label { color: var(--text-muted); }
+  .recap-value { font-weight: 500; color: var(--accent); }
+
+  /* BILAN */
+  .bilan-empty { text-align: center; margin: auto; }
+  .bilan-empty-icon { font-size: 48px; margin-bottom: 16px; }
+  .bilan-empty-text { font-size: 15px; color: var(--text-muted); }
+
+  .entry-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .entry-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .entry-domain { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+  .entry-time { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-muted); }
+  .entry-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tag { font-size: 11px; padding: 4px 8px; border-radius: 4px; background: var(--surface2); color: var(--text-muted); font-family: 'DM Mono', monospace; }
+  .entry-issue { display: flex; gap: 8px; }
+  .issue-btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: none;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .issue-btn.cede.selected { background: rgba(232, 84, 71, 0.15); border-color: var(--red); color: var(--red); }
+  .issue-btn.resiste.selected { background: rgba(71, 196, 123, 0.15); border-color: var(--green); color: var(--green); }
+  .issue-btn:active { transform: scale(0.97); }
+
+  .save-bilan-btn {
+    margin-top: auto;
+    width: 100%;
+    padding: 18px;
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .save-bilan-btn.ready { background: var(--green); color: #0e0e0f; border-color: var(--green); }
+
+  /* CONFIG */
+  .config-screen { padding: 24px 20px 40px; }
+  .config-label { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.08em; }
+  .config-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 14px 16px;
+    outline: none;
+    margin-bottom: 20px;
+    transition: border-color 0.2s;
+  }
+  .config-input:focus { border-color: var(--accent); }
+  .config-save-btn {
+    width: 100%;
+    padding: 18px;
+    background: var(--accent);
+    color: #0e0e0f;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .config-info { font-size: 12px; color: var(--text-muted); line-height: 1.6; margin-bottom: 24px; background: var(--surface); border-radius: var(--radius-sm); padding: 14px; border: 1px solid var(--border); }
+  .config-info a { color: var(--accent); }
+  .config-info code { font-family: 'DM Mono', monospace; font-size: 11px; background: var(--surface2); padding: 2px 5px; border-radius: 3px; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 20px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .loading-overlay {
+    position: fixed; inset: 0;
+    background: rgba(14,14,15,0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .loading-overlay.show { display: flex; }
+  .spinner { width: 32px; height: 32px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 13px; color: var(--text-muted); }
+
+  .gear-btn { background: none; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Enregistrement…</div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- HOME -->
+<div class="screen active" id="screenHome">
+  <div class="header">
+    <div>
+      <div class="home-logo">◈ Impulsions</div>
+      <div class="home-sub">Journal de régulation</div>
+    </div>
+    <button class="gear-btn" onclick="showScreen('screenConfig')">⚙</button>
+  </div>
+  <div class="home-time" id="homeClock">--:--</div>
+  <div class="home-date" id="homeDate">--</div>
+  <button class="main-btn main-btn-saisie" onclick="startSaisie()">
+    <span class="main-btn-icon">⚡</span>
+    <span class="main-btn-content">
+      <span class="main-btn-label">Je ressens une envie</span>
+      <span class="main-btn-desc">Saisie rapide à chaud</span>
+    </span>
+  </button>
+  <button class="main-btn main-btn-bilan" onclick="showBilan()">
+    <span class="main-btn-icon">◎</span>
+    <span class="main-btn-content">
+      <span class="main-btn-label">Bilan du jour</span>
+      <span class="main-btn-desc">Renseigner les issues</span>
+    </span>
+  </button>
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-num" id="statToday">0</div>
+      <div class="stat-label">Aujourd'hui</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statResiste">—</div>
+      <div class="stat-label">Résistées</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statStreak">0j</div>
+      <div class="stat-label">Ce mois</div>
+    </div>
+  </div>
+</div>
+
+<!-- SAISIE -->
+<div class="screen" id="screenSaisie">
+  <div class="header">
+    <button class="back-btn" onclick="showScreen('screenHome')">←</button>
+    <div class="header-title">Nouvelle envie</div>
+    <div style="width:32px"></div>
+  </div>
+  <div class="form-progress">
+    <div class="progress-dot active" id="dot1"></div>
+    <div class="progress-dot" id="dot2"></div>
+    <div class="progress-dot" id="dot3"></div>
+  </div>
+
+  <!-- STEP 1: DOMAINE -->
+  <div class="step active" id="step1">
+    <div class="step-question">Quel domaine ?</div>
+    <div class="step-hint">Identifie la nature de l'envie</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="selectOption('domaine','Nourriture',this)"><span class="option-icon">🍽</span>Nourriture</button>
+      <button class="option-btn" onclick="selectOption('domaine','Tabac',this)"><span class="option-icon">🚬</span>Tabac</button>
+      <button class="option-btn" onclick="selectOption('domaine','Argent',this)"><span class="option-icon">💸</span>Argent</button>
+      <button class="option-btn" onclick="selectOption('domaine','Autre',this)"><span class="option-icon">◦</span>Autre</button>
+    </div>
+    <button class="next-btn" id="nextBtn1" disabled onclick="goStep(2)">Suivant →</button>
+  </div>
+
+  <!-- STEP 2: DÉCLENCHEUR -->
+  <div class="step" id="step2">
+    <div class="step-question">Qu'est-ce qui l'a déclenchée ?</div>
+    <div class="step-hint">L'état émotionnel ou le contexte du moment</div>
+    <div class="options-grid">
+      <button class="option-btn" onclick="selectOption('declencheur','Ennui',this)"><span class="option-icon">😶</span>Ennui</button>
+      <button class="option-btn" onclick="selectOption('declencheur','Stress',this)"><span class="option-icon">😤</span>Stress</button>
+      <button class="option-btn" onclick="selectOption('declencheur','Fatigue',this)"><span class="option-icon">😴</span>Fatigue</button>
+      <button class="option-btn" onclick="selectOption('declencheur','Soirée',this)"><span class="option-icon">🌙</span>Soirée</button>
+      <button class="option-btn" onclick="selectOption('declencheur','Social',this)"><span class="option-icon">👥</span>Social</button>
+      <button class="option-btn" onclick="selectOption('declencheur','Autre',this)"><span class="option-icon">◦</span>Autre</button>
+    </div>
+    <button class="next-btn" id="nextBtn2" disabled onclick="goStep(3)">Suivant →</button>
+  </div>
+
+  <!-- STEP 3: DÉTAILS -->
+  <div class="step" id="step3">
+    <div class="step-question">Une note ?</div>
+    <div class="step-hint">Optionnel — contexte, intensité, pensée du moment</div>
+    <textarea class="note-textarea" id="noteInput" placeholder="Ex: fin de série, mari endormi, envie intense…"></textarea>
+    <button class="next-btn" onclick="submitSaisie()">Enregistrer ✓</button>
+  </div>
+</div>
+
+<!-- SUCCESS -->
+<div class="screen" id="screenSuccess">
+  <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;">
+    <div class="success-icon">◈</div>
+    <div class="success-title">Noté.</div>
+    <div class="success-sub">L'envie est tracée.<br>Tu pourras renseigner l'issue ce soir.</div>
+    <div class="success-recap" id="successRecap"></div>
+    <button class="next-btn" onclick="showScreen('screenHome')">Retour</button>
+  </div>
+</div>
+
+<!-- BILAN -->
+<div class="screen" id="screenBilan">
+  <div class="header">
+    <button class="back-btn" onclick="showScreen('screenHome')">←</button>
+    <div class="header-title">Bilan du jour</div>
+    <div style="width:32px"></div>
+  </div>
+  <div id="bilanContent" style="flex:1; display:flex; flex-direction:column;"></div>
+</div>
+
+<!-- CONFIG -->
+<div class="screen" id="screenConfig">
+  <div class="header">
+    <button class="back-btn" onclick="showScreen('screenHome')">←</button>
+    <div class="header-title">Configuration</div>
+    <div style="width:32px"></div>
+  </div>
+  <div class="config-info">
+    <strong style="color:var(--text)">1. Crée le script Google Apps Script</strong><br><br>
+    Dans ton Google Sheets → <strong>Extensions → Apps Script</strong><br>
+    Colle le code disponible sur l'écran suivant, puis clique <strong>Déployer → Nouvelle déployment → Application web</strong><br>
+    Accès : <code>Tout le monde</code> → copie l'URL générée.<br><br>
+    <strong style="color:var(--text)">2. Colle l'URL ci-dessous</strong>
+  </div>
+  <div class="config-label">URL du Apps Script</div>
+  <input class="config-input" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/…/exec" type="url">
+  <button class="config-save-btn" onclick="saveConfig()">Enregistrer</button>
+
+  <div style="margin-top:32px;">
+    <div class="config-label" style="margin-bottom:12px;">Code Apps Script à copier</div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;font-family:'DM Mono',monospace;font-size:11px;color:var(--text-muted);line-height:1.7;overflow-x:auto;white-space:pre-wrap;word-break:break-all;" id="scriptCode"></div>
+  </div>
+</div>
+
+<script>
+const SHEET_ID = '1RPf8576IjJDEtNBTSv9JVuqAraMbzEn1OqnNOg9e2gM';
+const SHEET_NAME = 'Suivi';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw6lP5D2H841sqCdH77KDH3QRSchC7zfHySBegkgOlQcWEnB4wLspwO0653aNYBxXW7/exec';
+
+// État
+let formData = { domaine: null, declencheur: null, note: '' };
+let currentStep = 1;
+let todayEntries = [];
+
+// Config
+function getScriptUrl() { return SCRIPT_URL; }
+function saveConfig() {
+  showToast('✓ URL déjà configurée en interne');
+  showScreen('screenHome');
+}
+
+// Clock
+function updateClock() {
+  const now = new Date();
+  document.getElementById('homeClock').textContent = now.toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'});
+  document.getElementById('homeDate').textContent = now.toLocaleDateString('fr-FR', {weekday:'long',day:'numeric',month:'long'});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Navigation
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+  if (id === 'screenHome') loadStats();
+  if (id === 'screenConfig') {
+    document.getElementById('scriptUrlInput').value = getScriptUrl();
+    renderScriptCode();
+  }
+}
+
+function startSaisie() {
+  formData = { domaine: null, declencheur: null, note: '' };
+  currentStep = 1;
+  document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('noteInput').value = '';
+  document.getElementById('nextBtn1').disabled = true;
+  document.getElementById('nextBtn2').disabled = true;
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step1').classList.add('active');
+  updateProgressDots(1);
+  showScreen('screenSaisie');
+}
+
+function goStep(n) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step' + n).classList.add('active');
+  currentStep = n;
+  updateProgressDots(n);
+}
+
+function updateProgressDots(active) {
+  for (let i = 1; i <= 3; i++) {
+    const dot = document.getElementById('dot' + i);
+    dot.className = 'progress-dot';
+    if (i < active) dot.classList.add('done');
+    else if (i === active) dot.classList.add('active');
+  }
+}
+
+function selectOption(field, value, btn) {
+  const parent = btn.closest('.options-grid');
+  parent.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  formData[field] = value;
+  if (field === 'domaine') document.getElementById('nextBtn1').disabled = false;
+  if (field === 'declencheur') document.getElementById('nextBtn2').disabled = false;
+}
+
+// Submit
+async function submitSaisie() {
+  const url = getScriptUrl();
+  if (!url) { showToast('⚙ Configure d\'abord l\'URL du script'); showScreen('screenConfig'); return; }
+
+  formData.note = document.getElementById('noteInput').value.trim();
+
+  const now = new Date();
+  const horodatage = now.toLocaleDateString('fr-FR') + ' ' + now.toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'});
+
+  const payload = {
+    action: 'saisie',
+    Horodatage: horodatage,
+    Domaine: formData.domaine,
+    Déclencheur: formData.declencheur,
+    Details: formData.note,
+    Issue: '',
+    Revue_J0: '',
+    Revue_J2: '',
+    Revue_J7: ''
+  };
+
+  showLoading(true);
+  try {
+    await fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    saveTodayEntry(payload);
+    showLoading(false);
+    showSuccess(payload);
+  } catch(e) {
+    showLoading(false);
+    showToast('Erreur réseau — vérifie l\'URL');
+  }
+}
+
+function saveTodayEntry(entry) {
+  const today = new Date().toLocaleDateString('fr-FR');
+  let entries = JSON.parse(localStorage.getItem('entries_' + today) || '[]');
+  entry._id = Date.now();
+  entries.push(entry);
+  localStorage.setItem('entries_' + today, JSON.stringify(entries));
+  todayEntries = entries;
+}
+
+function showSuccess(data) {
+  const recap = document.getElementById('successRecap');
+  const icons = { Nourriture:'🍽', Tabac:'🚬', Argent:'💸', Autre:'◦' };
+  recap.innerHTML = `
+    <div class="recap-row"><span class="recap-label">Domaine</span><span class="recap-value">${icons[data.Domaine]||''} ${data.Domaine}</span></div>
+    <div class="recap-row"><span class="recap-label">Déclencheur</span><span class="recap-value">${data.Déclencheur}</span></div>
+    <div class="recap-row"><span class="recap-label">Heure</span><span class="recap-value">${data.Horodatage.split(' ')[1]}</span></div>
+  `;
+  showScreen('screenSuccess');
+}
+
+// Bilan
+function showBilan() {
+  const today = new Date().toLocaleDateString('fr-FR');
+  todayEntries = JSON.parse(localStorage.getItem('entries_' + today) || '[]');
+  const container = document.getElementById('bilanContent');
+
+  if (todayEntries.length === 0) {
+    container.innerHTML = `
+      <div class="bilan-empty">
+        <div class="bilan-empty-icon">◎</div>
+        <div class="bilan-empty-text">Aucune entrée aujourd'hui</div>
+      </div>`;
+    showScreen('screenBilan');
+    return;
+  }
+
+  const icons = { Nourriture:'🍽', Tabac:'🚬', Argent:'💸', Autre:'◦' };
+  let html = todayEntries.map((e, i) => `
+    <div class="entry-card" id="card_${i}">
+      <div class="entry-card-header">
+        <div class="entry-domain">${icons[e.Domaine]||'◦'} ${e.Domaine}</div>
+        <div class="entry-time">${e.Horodatage.split(' ')[1] || ''}</div>
+      </div>
+      <div class="entry-tags">
+        <span class="tag">${e.Déclencheur}</span>
+        ${e.Details ? `<span class="tag">${e.Details.substring(0,20)}${e.Details.length>20?'…':''}</span>` : ''}
+      </div>
+      <div class="entry-issue">
+        <button class="issue-btn cede ${e.Issue==='Cédé'?'selected':''}" onclick="setIssue(${i},'Cédé',this)">😔 Cédé</button>
+        <button class="issue-btn resiste ${e.Issue==='Résisté'?'selected':''}" onclick="setIssue(${i},'Résisté',this)">💪 Résisté</button>
+      </div>
+    </div>
+  `).join('');
+
+  html += `<button class="save-bilan-btn" id="saveBilanBtn" onclick="saveBilan()">Enregistrer le bilan</button>`;
+  container.innerHTML = html;
+  showScreen('screenBilan');
+  checkBilanReady();
+}
+
+function setIssue(idx, value, btn) {
+  todayEntries[idx].Issue = value;
+  const card = document.getElementById('card_' + idx);
+  card.querySelectorAll('.issue-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  checkBilanReady();
+}
+
+function checkBilanReady() {
+  const allSet = todayEntries.every(e => e.Issue);
+  const btn = document.getElementById('saveBilanBtn');
+  if (btn) btn.className = 'save-bilan-btn' + (allSet ? ' ready' : '');
+}
+
+async function saveBilan() {
+  const url = getScriptUrl();
+  if (!url) { showToast('⚙ Configure d\'abord l\'URL'); return; }
+
+  showLoading(true);
+  try {
+    await fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'bilan', entries: todayEntries })
+    });
+    const today = new Date().toLocaleDateString('fr-FR');
+    localStorage.setItem('entries_' + today, JSON.stringify(todayEntries));
+    showLoading(false);
+    showToast('✓ Bilan enregistré');
+    setTimeout(() => showScreen('screenHome'), 1200);
+  } catch(e) {
+    showLoading(false);
+    showToast('Erreur — vérifie l\'URL');
+  }
+}
+
+// Stats
+function loadStats() {
+  const today = new Date().toLocaleDateString('fr-FR');
+  const entries = JSON.parse(localStorage.getItem('entries_' + today) || '[]');
+  document.getElementById('statToday').textContent = entries.length;
+  const resisted = entries.filter(e => e.Issue === 'Résisté').length;
+  document.getElementById('statResiste').textContent = entries.length > 0 ? resisted + '/' + entries.length : '—';
+
+  // Ce mois
+  let monthCount = 0;
+  const now = new Date();
+  for (let d = 1; d <= now.getDate(); d++) {
+    const dateStr = String(d).padStart(2,'0') + '/' + String(now.getMonth()+1).padStart(2,'0') + '/' + now.getFullYear();
+    const e = JSON.parse(localStorage.getItem('entries_' + dateStr) || '[]');
+    monthCount += e.length;
+  }
+  document.getElementById('statStreak').textContent = monthCount;
+}
+
+// Helpers
+function showLoading(show) {
+  document.getElementById('loadingOverlay').classList.toggle('show', show);
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// Script code to display
+function renderScriptCode() {
+  const code = `function doPost(e) {
+  var data = JSON.parse(e.postData.contents);
+  var ss = SpreadsheetApp.openById('${SHEET_ID}');
+  var sheet = ss.getSheetByName('${SHEET_NAME}');
+
+  if (data.action === 'saisie') {
+    sheet.appendRow([
+      data.Horodatage,
+      data.Domaine,
+      data['Déclencheur'],
+      data.Details,
+      '', '', '', ''
+    ]);
+  }
+
+  if (data.action === 'bilan') {
+    var allData = sheet.getDataRange().getValues();
+    data.entries.forEach(function(entry) {
+      for (var i = 1; i < allData.length; i++) {
+        if (allData[i][0] === entry.Horodatage &&
+            allData[i][1] === entry.Domaine) {
+          sheet.getRange(i+1, 5).setValue(entry.Issue);
+          break;
+        }
+      }
+    });
+  }
+
+  return ContentService
+    .createTextOutput(JSON.stringify({status:'ok'}))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+  document.getElementById('scriptCode').textContent = code;
+}
+
+// Init
+loadStats();
+</script>
+</body>
+</html>
